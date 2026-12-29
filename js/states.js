@@ -80,19 +80,19 @@ const LEVELS = [
   {
     id: 7,
     name: "Master Escapement",
-    description: "Precision level: sequential motor calibration, narrow voltage range, and independent weights.",
+    description: "Hard precision level: sequential calibration, tight ±3.8% range, short timer, and independent weights.",
     target: 0.64,
-    tolerance: 0.055,
-    duration: 36,
-    fillRate: 0.26,
-    driftSpeed: 0.9,
-    driftAmp: 0.2,
+    tolerance: 0.038,
+    duration: 28,
+    fillRate: 0.22,
+    driftSpeed: 1.15,
+    driftAmp: 0.24,
     nodes: [0.0, 1.25, 2.5, 3.75, 5.0],
     sequentialCalibration: true,
     hazards: {
       movingWeights: true,
       independentWeights: true,
-      warning: "⚠ Independent weight cycles! Calibrate Motor A then Motor B within ±5%.",
+      warning: "⚠ HARD: Independent weight cycles! Hold Motor A then Motor B within ±3.8%.",
     },
   },
 ];
@@ -320,8 +320,8 @@ class PlayState extends GameState {
       this.calibrationStep = 0;
       this.calibrationSteps = level.sequentialCalibration
         ? [
-            { label: "Motor A", target: 0.32, hold: 1.8 },
-            { label: "Motor B", target: 0.72, hold: 1.8 },
+            { label: "Motor A", target: 0.32, hold: 2.2 },
+            { label: "Motor B", target: 0.72, hold: 2.2 },
           ]
         : null;
       game.scene.potValue = 0.5;
