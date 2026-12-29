@@ -271,6 +271,7 @@ class PlayState extends GameState {
     // Optional harmonic drift on higher levels
     const drift = level.driftAmp * Math.sin(this.elapsed * level.driftSpeed);
     this.currentTarget = Math.max(0.12, Math.min(0.88, level.target + drift));
+    game.scene.targetZone = { target: this.currentTarget, tolerance: level.tolerance };
 
     game.scene.update(dt, input, false);
 

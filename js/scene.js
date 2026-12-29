@@ -7,10 +7,9 @@ class ClockmakerAtticScene {
     this.width = 1280;
     this.height = 720;
 
-    // Potentiometer value in [0, 1]
-    this.potValue = 0.5;
-    this.draggingKnob = false;
-    this.hoveringKnob = false;
+    // Two-node linear potentiometer (0V - 5V, 10 kΩ)
+    this.pot = new TwoNodePotentiometer({ vA: 0, vB: 5, totalResistance: 10000, initialPosition: 0.5 });
+    this.targetZone = null;
 
     // Animation state
     this.clockTime = 0;
@@ -62,6 +61,17 @@ class ClockmakerAtticScene {
       shelfY: height * 0.42,
       shelfW: width * 0.24,
     };
+
+    const trackW = Math.min(380 * scale, width * 0.62);
+    this.pot.setLayout(width * 0.52, height * 0.855, trackW, scale);
+  }
+
+  get potValue() {
+    return this.pot.t;
+  }
+
+  set potValue(value) {
+    this.pot.setPosition(value);
   }
 
   getSpeedMultiplier() {
@@ -70,41 +80,7 @@ class ClockmakerAtticScene {
   }
 
   update(dt, input, isPaused) {
-    // Keyboard adjustment for potentiometer
-    if (input.isKeyDown("ArrowLeft") || input.isKeyDown("KeyA")) {
-      this.potValue = Math.max(0, this.potValue - dt * 0.45);
-    }
-    if (input.isKeyDown("ArrowRight") || input.isKeyDown("KeyD")) {
-      this.potValue = Math.min(1, this.potValue + dt * 0.45);
-    }
-
-    // Mouse wheel adjustment
-    if (input.wheelDelta !== 0) {
-      this.potValue = Math.max(0, Math.min(1, this.potValue - input.wheelDelta * 0.04));
-    }
-
-    // Pointer hit-test & drag on the brass potentiometer knob
-    const { knobX, knobY, knobR } = this.layout;
-    const dist = Math.hypot(input.pointer.x - knobX, input.pointer.y - knobY);
-    this.hoveringKnob = dist <= knobR * 1.25;
-
-    if (input.pointer.justPressed && this.hoveringKnob) {
-      this.draggingKnob = true;
-    }
-    if (input.pointer.justReleased || !input.pointer.isDown) {
-      this.draggingKnob = false;
-    }
-    if (this.draggingKnob) {
-      const delta = (-input.pointer.dy + input.pointer.dx * 0.8) / (160 * this.layout.scale);
-      this.potValue = Math.max(0, Math.min(1, this.potValue + delta));
-    }
-
-    // Cursor feedback
-    input.canvas.style.cursor = this.draggingKnob
-      ? "grabbing"
-      : this.hoveringKnob
-      ? "grab"
-      : "default";
+    this.pot.update(dt, input);
 
     // Ambient dust drift even when slightly slowed
     this.ambientTime += dt;
@@ -475,61 +451,7 @@ class ClockmakerAtticScene {
   }
 
   _drawPotentiometer(ctx) {
-    const { knobX: x, knobY: y, knobR: r, scale } = this.layout;
-    ctx.save();
-
-    // Base brass plate
-    ctx.fillStyle = "#2b1b10";
-    ctx.strokeStyle = this.hoveringKnob || this.draggingKnob ? "#f6d482" : "#9e7331";
-    ctx.lineWidth = 2.5 * scale;
-    ctx.beginPath();
-    ctx.roundRect(x - r * 1.55, y - r * 1.35, r * 3.1, r * 2.55, 12 * scale);
-    ctx.fill();
-    ctx.stroke();
-
-    // Arc scale ticks (-135 deg to +135 deg)
-    const startA = (-135 * Math.PI) / 180 - Math.PI / 2;
-    const endA = (135 * Math.PI) / 180 - Math.PI / 2;
-    const valA = startA + this.potValue * (endA - startA);
-
-    for (let i = 0; i <= 10; i++) {
-      const a = startA + (i / 10) * (endA - startA);
-      const inner = r * 1.06;
-      const outer = r * (i % 5 === 0 ? 1.24 : 1.16);
-      ctx.strokeStyle = i / 10 <= this.potValue ? "#f6c96b" : "rgba(200, 165, 110, 0.35)";
-      ctx.lineWidth = (i % 5 === 0 ? 2.6 : 1.6) * scale;
-      ctx.beginPath();
-      ctx.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner);
-      ctx.lineTo(x + Math.cos(a) * outer, y + Math.sin(a) * outer);
-      ctx.stroke();
-    }
-
-    // Knob shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    ctx.beginPath();
-    ctx.arc(x + 3 * scale, y + 5 * scale, r * 0.92, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Knurled brass dial body
-    const dialGrad = ctx.createRadialGradient(x - r * 0.28, y - r * 0.28, r * 0.1, x, y, r * 0.95);
-    dialGrad.addColorStop(0, "#f2cf7e");
-    dialGrad.addColorStop(0.55, "#b38130");
-    dialGrad.addColorStop(1, "#593b12");
-    ctx.fillStyle = dialGrad;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 0.92, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Indicator notch
-    ctx.strokeStyle = "#221307";
-    ctx.lineWidth = 4.5 * scale;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(x + Math.cos(valA) * r * 0.28, y + Math.sin(valA) * r * 0.28);
-    ctx.lineTo(x + Math.cos(valA) * r * 0.78, y + Math.sin(valA) * r * 0.78);
-    ctx.stroke();
-
-    ctx.restore();
+    this.pot.render(ctx, this.targetZone);
   }
 
   _drawSunbeamAndDust(ctx, w, h) {
