@@ -242,6 +242,8 @@ class PlayState extends GameState {
     this.currentTarget = 0.5;
     this.score = 0;
     this.combo = 1;
+    this.bestCombo = 1;
+    this.inZoneTime = 0;
     this.streakTime = 0;
     this.cleanPasses = 0;
     this.wasInZone = false;
@@ -261,6 +263,8 @@ class PlayState extends GameState {
       this.currentTarget = level.target;
       this.score = 0;
       this.combo = 1;
+      this.bestCombo = 1;
+      this.inZoneTime = 0;
       this.streakTime = 0;
       this.cleanPasses = 0;
       this.wasInZone = false;
@@ -318,14 +322,16 @@ class PlayState extends GameState {
     if (inZone) {
       this.harmony = Math.min(1, this.harmony + level.fillRate * dt);
       this.score += 45 * this.combo * dt;
+      this.inZoneTime += dt;
       this.streakTime += dt;
       this.wasInZone = true;
 
-      // Clean-pass reward & time extension every 2.2s of unbroken sync
+      // Stable target calibration & clean-pass detection (2.2s uninterrupted hold)
       if (this.streakTime >= 2.2) {
         this.streakTime = 0;
         this.cleanPasses += 1;
         this.combo = Math.min(5, this.combo + 1);
+        this.bestCombo = Math.max(this.bestCombo, this.combo);
         const bonus = 150 * this.combo;
         const timeExt = 5;
         this.score += bonus;
@@ -354,6 +360,8 @@ class PlayState extends GameState {
       motorBStatus: game.scene.motorB.status,
     });
 
+    const accuracy = this.elapsed > 0 ? Math.round((this.inZoneTime / this.elapsed) * 100) : 0;
+
     if (this.harmony >= 1) {
       const timeBonus = Math.ceil(this.timeLeft) * 10;
       this.score += timeBonus;
@@ -361,15 +369,20 @@ class PlayState extends GameState {
       this.machine.transition("win", {
         levelIndex: game.currentLevelIndex,
         timeLeft: this.timeLeft,
+        elapsed: this.elapsed,
+        accuracy,
         score: Math.floor(this.score),
-        combo: this.combo,
+        combo: this.bestCombo,
         cleanPasses: this.cleanPasses,
       });
     } else if (this.timeLeft <= 0) {
       this.machine.transition("lose", {
         levelIndex: game.currentLevelIndex,
         harmony: this.harmony,
+        elapsed: this.elapsed,
+        accuracy,
         score: Math.floor(this.score),
+        combo: this.bestCombo,
       });
     }
   }
@@ -432,7 +445,7 @@ class WinState extends GameState {
       <div class="panel">
         <p class="eyebrow">Harmony Restored</p>
         <h2>Level Complete!</h2>
-        <p class="copy">${level.name} chimed in sync with <strong>${timeBonus}s</strong> to spare.<br/>Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
+        <p class="copy">${level.name} chimed in sync in <strong>${Math.round(params.elapsed || 0)}s</strong> (${timeBonus}s left).<br/>Accuracy: <strong>${params.accuracy || 0}%</strong> &middot; Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
         <div class="btn-group">
           ${hasNext ? `<button class="btn primary" data-action="next">Next Level</button>` : ""}
           <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Play Again</button>
@@ -471,7 +484,7 @@ class LoseState extends GameState {
       <div class="panel">
         <p class="eyebrow">Out of Time</p>
         <h2>Clock Out of Sync</h2>
-        <p class="copy">${level.name} reached <strong>${pct}%</strong> harmony before the final chime.<br/>Final Score: <strong>${params.score || 0}</strong></p>
+        <p class="copy">${level.name} reached <strong>${pct}%</strong> harmony in <strong>${Math.round(params.elapsed || 0)}s</strong>.<br/>Accuracy: <strong>${params.accuracy || 0}%</strong> &middot; Final Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong></p>
         <div class="btn-group">
           <button class="btn primary" data-action="retry">Try Again</button>
           <button class="btn" data-action="levels">Level Select</button>
