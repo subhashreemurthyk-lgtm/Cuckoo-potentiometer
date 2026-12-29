@@ -345,16 +345,21 @@ class PlayState extends GameState {
         this.combo = Math.min(5, this.combo + 1);
         this.bestCombo = Math.max(this.bestCombo, this.combo);
         const bonus = 150 * this.combo;
-        const timeExt = 5;
+        // Balanced timer reward: shorter on harder levels, slightly tapered at high streaks
+        const baseExt = level.id <= 2 ? 4 : 3;
+        const timeExt = Math.max(2, baseExt - Math.floor((this.cleanPasses - 1) / 3));
         this.score += bonus;
-        this.timeLeft += timeExt;
-        game.ui.showToast(`Clean Pass! +${bonus} pts & +${timeExt}s`);
+        this.timeLeft = Math.min(level.duration + 15, this.timeLeft + timeExt);
+        game.ui.showToast(`Clean Pass #${this.cleanPasses}! +${bonus} pts & +${timeExt}s`);
       }
     } else {
       this.harmony = Math.max(0, this.harmony - 0.1 * dt);
       if (this.wasInZone) {
+        if (this.combo > 1) {
+          game.ui.showToast("Combo broken — re-center in the green band", 1200);
+        }
         this.streakTime = 0;
-        this.combo = Math.max(1, this.combo - 1);
+        this.combo = 1;
         this.wasInZone = false;
       }
     }
