@@ -12,24 +12,39 @@
 
     <div class="hud top-left">
       <h1>Cuckoo Potentiometer</h1>
-      <p class="subtitle">Clockmaker's Attic</p>
+      <p id="levelBadge" class="subtitle">Clockmaker's Attic</p>
     </div>
 
-    <div class="hud top-right">
-      <button id="pauseBtn" type="button" title="Pause or resume (Space)">Pause</button>
+    <div id="playHud" class="hud top-right hidden">
+      <div class="dial-readout">
+        <span class="label">Timer</span>
+        <span id="timerValue">45s</span>
+      </div>
+      <div class="dial-readout">
+        <span class="label">Target</span>
+        <span id="targetValue">35%</span>
+      </div>
       <div class="dial-readout" title="Drag the brass potentiometer knob or scroll to tune">
         <span class="label">Dial</span>
         <span id="dialValue">50%</span>
       </div>
+      <button id="pauseBtn" type="button" title="Pause or resume (Space)">Pause</button>
     </div>
 
-    <div class="hud bottom-center">
-      <span>Drag the brass potentiometer knob (or press <strong>← / →</strong>) to adjust clock speed</span>
+    <div id="harmonyBarWrap" class="hud harmony-wrap hidden">
+      <span class="label">Harmony</span>
+      <div class="harmony-track">
+        <div id="harmonyFill" class="harmony-fill"></div>
+      </div>
+      <span id="harmonyPct">0%</span>
     </div>
+
+    <div id="uiOverlay" class="ui-overlay" aria-live="polite"></div>
   </div>
 
   <script src="js/input.js"></script>
   <script src="js/scene.js"></script>
+  <script src="js/states.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

@@ -1,0 +1,427 @@
+/**
+ * Reusable game state machine and all core game states:
+ * menu, levelSelect, instructions, play, pause, win, lose.
+ */
+
+const LEVELS = [
+  {
+    id: 1,
+    name: "Dawn Chime",
+    description: "Gentle morning tempo. Hold the dial in the gold zone.",
+    target: 0.35,
+    tolerance: 0.12,
+    duration: 45,
+    fillRate: 0.38,
+    driftSpeed: 0,
+    driftAmp: 0,
+  },
+  {
+    id: 2,
+    name: "Noon Gears",
+    description: "A steady pendulum with a slow harmonic drift.",
+    target: 0.62,
+    tolerance: 0.09,
+    duration: 40,
+    fillRate: 0.34,
+    driftSpeed: 0.45,
+    driftAmp: 0.12,
+  },
+  {
+    id: 3,
+    name: "Midnight Grand",
+    description: "Fast, restless chimework. Keep pace until harmony peaks.",
+    target: 0.5,
+    tolerance: 0.075,
+    duration: 38,
+    fillRate: 0.3,
+    driftSpeed: 0.85,
+    driftAmp: 0.24,
+  },
+];
+
+class GameState {
+  constructor(name, machine) {
+    this.name = name;
+    this.machine = machine;
+  }
+
+  enter() {}
+  exit() {}
+  update() {}
+  render() {}
+}
+
+class StateMachine {
+  constructor(game) {
+    this.game = game;
+    this.states = new Map();
+    this.current = null;
+  }
+
+  register(state) {
+    this.states.set(state.name, state);
+  }
+
+  transition(name, params = {}) {
+    const next = this.states.get(name);
+    if (!next) {
+      throw new Error(`Unknown game state: ${name}`);
+    }
+    if (this.current) {
+      this.current.exit(next.name);
+    }
+    const prevName = this.current ? this.current.name : null;
+    this.current = next;
+    this.current.enter(prevName, params);
+  }
+
+  update(dt, input) {
+    if (this.current) {
+      this.current.update(dt, input);
+    }
+  }
+
+  render(ctx) {
+    if (this.current) {
+      this.current.render(ctx);
+    }
+  }
+}
+
+class MenuState extends GameState {
+  constructor(machine) {
+    super("menu", machine);
+  }
+
+  enter() {
+    const { ui, scene } = this.machine.game;
+    scene.targetZone = null;
+    ui.showPlayHud(false);
+    ui.setOverlay(`
+      <div class="panel">
+        <p class="eyebrow">Clockmaker's Attic</p>
+        <h2>Cuckoo Potentiometer</h2>
+        <p class="copy">Tune the brass potentiometer knob to harmonize the attic clockwork before the chime runs out.</p>
+        <div class="btn-group">
+          <button class="btn primary" data-action="play">Play</button>
+          <button class="btn" data-action="levels">Level Select</button>
+          <button class="btn" data-action="instructions">Instructions</button>
+        </div>
+      </div>
+    `, {
+      play: () => this.machine.transition("play", { levelIndex: this.machine.game.currentLevelIndex }),
+      levels: () => this.machine.transition("levelSelect"),
+      instructions: () => this.machine.transition("instructions"),
+    });
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, false);
+    if (input.wasKeyJustPressed("Enter")) {
+      this.machine.transition("play", { levelIndex: this.machine.game.currentLevelIndex });
+    }
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class LevelSelectState extends GameState {
+  constructor(machine) {
+    super("levelSelect", machine);
+  }
+
+  enter() {
+    const { ui, scene, unlockedLevel } = this.machine.game;
+    scene.targetZone = null;
+    ui.showPlayHud(false);
+
+    const cards = LEVELS.map((level, idx) => {
+      const locked = idx > unlockedLevel;
+      return `
+        <button class="level-card ${locked ? "locked" : ""}" data-action="start-${idx}" ${locked ? "disabled" : ""}>
+          <span class="level-num">Level ${level.id}</span>
+          <strong>${level.name}</strong>
+          <span class="level-desc">${level.description}</span>
+          <span class="level-meta">${level.duration}s &middot; &plusmn;${Math.round(level.tolerance * 100)}%</span>
+        </button>
+      `;
+    }).join("");
+
+    const handlers = {
+      back: () => this.machine.transition("menu"),
+    };
+    LEVELS.forEach((_, idx) => {
+      handlers[`start-${idx}`] = () => this.machine.transition("play", { levelIndex: idx });
+    });
+
+    ui.setOverlay(`
+      <div class="panel wide">
+        <p class="eyebrow">Choose a Clock</p>
+        <h2>Level Select</h2>
+        <div class="level-grid">${cards}</div>
+        <div class="btn-row">
+          <button class="btn" data-action="back">Back to Menu</button>
+        </div>
+      </div>
+    `, handlers);
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, false);
+    if (input.wasKeyJustPressed("Escape")) {
+      this.machine.transition("menu");
+    }
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class InstructionsState extends GameState {
+  constructor(machine) {
+    super("instructions", machine);
+  }
+
+  enter() {
+    const { ui, scene } = this.machine.game;
+    scene.targetZone = null;
+    ui.showPlayHud(false);
+    ui.setOverlay(`
+      <div class="panel">
+        <p class="eyebrow">How to Play</p>
+        <h2>Instructions</h2>
+        <ul class="instructions-list">
+          <li><strong>Drag the brass knob</strong>, scroll, or press <strong>&larr; / &rarr;</strong> (<strong>A / D</strong>) to turn the potentiometer.</li>
+          <li>Watch the <strong>target band</strong> on the HUD and keep the dial aligned inside it.</li>
+          <li>Stay in harmony to fill the <strong>Harmony</strong> bar to 100% before the timer hits zero.</li>
+          <li>Press <strong>Space</strong> or <strong>Esc</strong> to pause at any time.</li>
+        </ul>
+        <div class="btn-row">
+          <button class="btn primary" data-action="back">Back to Menu</button>
+        </div>
+      </div>
+    `, {
+      back: () => this.machine.transition("menu"),
+    });
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, false);
+    if (input.wasKeyJustPressed("Escape")) {
+      this.machine.transition("menu");
+    }
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class PlayState extends GameState {
+  constructor(machine) {
+    super("play", machine);
+    this.elapsed = 0;
+    this.harmony = 0;
+    this.timeLeft = 45;
+    this.currentTarget = 0.5;
+  }
+
+  enter(prevName, params = {}) {
+    const game = this.machine.game;
+    if (typeof params.levelIndex === "number") {
+      game.currentLevelIndex = params.levelIndex;
+    }
+
+    const level = LEVELS[game.currentLevelIndex];
+    if (prevName !== "pause") {
+      this.elapsed = 0;
+      this.harmony = 0;
+      this.timeLeft = level.duration;
+      this.currentTarget = level.target;
+      game.scene.potValue = 0.5;
+    }
+
+    game.ui.clearOverlay();
+    game.ui.showPlayHud(true);
+    game.ui.updatePlayHud({
+      levelName: `${level.id}. ${level.name}`,
+      dial: game.scene.potValue,
+      target: this.currentTarget,
+      timeLeft: this.timeLeft,
+      harmony: this.harmony,
+      inZone: false,
+    });
+  }
+
+  update(dt, input) {
+    if (input.wasKeyJustPressed("Space") || input.wasKeyJustPressed("Escape")) {
+      this.machine.transition("pause");
+      return;
+    }
+
+    const game = this.machine.game;
+    const level = LEVELS[game.currentLevelIndex];
+
+    this.elapsed += dt;
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+
+    // Optional harmonic drift on higher levels
+    const drift = level.driftAmp * Math.sin(this.elapsed * level.driftSpeed);
+    this.currentTarget = Math.max(0.12, Math.min(0.88, level.target + drift));
+
+    game.scene.update(dt, input, false);
+
+    const diff = Math.abs(game.scene.potValue - this.currentTarget);
+    const inZone = diff <= level.tolerance;
+
+    if (inZone) {
+      this.harmony = Math.min(1, this.harmony + level.fillRate * dt);
+    } else {
+      this.harmony = Math.max(0, this.harmony - 0.1 * dt);
+    }
+
+    game.ui.updatePlayHud({
+      levelName: `${level.id}. ${level.name}`,
+      dial: game.scene.potValue,
+      target: this.currentTarget,
+      timeLeft: this.timeLeft,
+      harmony: this.harmony,
+      inZone,
+    });
+
+    if (this.harmony >= 1) {
+      game.unlockedLevel = Math.min(LEVELS.length - 1, Math.max(game.unlockedLevel, game.currentLevelIndex + 1));
+      this.machine.transition("win", {
+        levelIndex: game.currentLevelIndex,
+        timeLeft: this.timeLeft,
+      });
+    } else if (this.timeLeft <= 0) {
+      this.machine.transition("lose", {
+        levelIndex: game.currentLevelIndex,
+        harmony: this.harmony,
+      });
+    }
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class PauseState extends GameState {
+  constructor(machine) {
+    super("pause", machine);
+  }
+
+  enter() {
+    const { ui } = this.machine.game;
+    ui.setOverlay(`
+      <div class="panel">
+        <p class="eyebrow">Clock Stopped</p>
+        <h2>Paused</h2>
+        <div class="btn-group">
+          <button class="btn primary" data-action="resume">Resume</button>
+          <button class="btn" data-action="restart">Restart Level</button>
+          <button class="btn" data-action="menu">Main Menu</button>
+        </div>
+      </div>
+    `, {
+      resume: () => this.machine.transition("play"),
+      restart: () => this.machine.transition("play", { levelIndex: this.machine.game.currentLevelIndex }),
+      menu: () => this.machine.transition("menu"),
+    });
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, true);
+    if (input.wasKeyJustPressed("Space") || input.wasKeyJustPressed("Escape")) {
+      this.machine.transition("play");
+    }
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class WinState extends GameState {
+  constructor(machine) {
+    super("win", machine);
+  }
+
+  enter(prevName, params = {}) {
+    const game = this.machine.game;
+    const idx = typeof params.levelIndex === "number" ? params.levelIndex : game.currentLevelIndex;
+    const level = LEVELS[idx];
+    const hasNext = idx + 1 < LEVELS.length;
+    const timeBonus = Math.ceil(params.timeLeft || 0);
+
+    game.ui.showPlayHud(false);
+    game.ui.setOverlay(`
+      <div class="panel">
+        <p class="eyebrow">Harmony Restored</p>
+        <h2>Level Complete!</h2>
+        <p class="copy">${level.name} chimed in sync with <strong>${timeBonus}s</strong> to spare.</p>
+        <div class="btn-group">
+          ${hasNext ? `<button class="btn primary" data-action="next">Next Level</button>` : ""}
+          <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Play Again</button>
+          <button class="btn" data-action="levels">Level Select</button>
+        </div>
+      </div>
+    `, {
+      next: () => this.machine.transition("play", { levelIndex: idx + 1 }),
+      replay: () => this.machine.transition("play", { levelIndex: idx }),
+      levels: () => this.machine.transition("levelSelect"),
+    });
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, false);
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
+
+class LoseState extends GameState {
+  constructor(machine) {
+    super("lose", machine);
+  }
+
+  enter(prevName, params = {}) {
+    const game = this.machine.game;
+    const idx = typeof params.levelIndex === "number" ? params.levelIndex : game.currentLevelIndex;
+    const level = LEVELS[idx];
+    const pct = Math.round((params.harmony || 0) * 100);
+
+    game.ui.showPlayHud(false);
+    game.ui.setOverlay(`
+      <div class="panel">
+        <p class="eyebrow">Out of Time</p>
+        <h2>Clock Out of Sync</h2>
+        <p class="copy">${level.name} reached <strong>${pct}%</strong> harmony before the final chime.</p>
+        <div class="btn-group">
+          <button class="btn primary" data-action="retry">Try Again</button>
+          <button class="btn" data-action="levels">Level Select</button>
+          <button class="btn" data-action="menu">Main Menu</button>
+        </div>
+      </div>
+    `, {
+      retry: () => this.machine.transition("play", { levelIndex: idx }),
+      levels: () => this.machine.transition("levelSelect"),
+      menu: () => this.machine.transition("menu"),
+    });
+  }
+
+  update(dt, input) {
+    this.machine.game.scene.update(dt, input, true);
+  }
+
+  render(ctx) {
+    this.machine.game.scene.render(ctx);
+  }
+}
