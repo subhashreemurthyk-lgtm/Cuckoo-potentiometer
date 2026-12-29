@@ -310,23 +310,22 @@ class ClockmakerAtticScene {
       const wx = cx + side * cw * 0.24;
       const wy = Math.min(this.layout.benchY - 46 * scale, cy + ch * 0.5 + 78 * scale + weightOffset);
       const warning = Math.abs(cycle) > 0.72;
+      const accessOpen = !warning;
 
       ctx.beginPath();
       ctx.moveTo(wx, cy + ch * 0.42);
       ctx.lineTo(wx, wy);
       ctx.stroke();
 
-      // Warning halo at cycle extremes
-      if (warning) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(246, 196, 83, 0.75)";
-        ctx.lineWidth = 2 * scale;
-        ctx.setLineDash([4 * scale, 4 * scale]);
-        ctx.beginPath();
-        ctx.ellipse(wx, wy + 16 * scale, 16 * scale, 26 * scale, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+      // Safe zone access window indicator directly beneath each weight
+      ctx.save();
+      ctx.strokeStyle = accessOpen ? "rgba(110, 224, 141, 0.55)" : "rgba(246, 196, 83, 0.75)";
+      ctx.lineWidth = 2 * scale;
+      ctx.setLineDash([4 * scale, 4 * scale]);
+      ctx.beginPath();
+      ctx.ellipse(wx, wy + 16 * scale, 16 * scale, 26 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
       // Pine-cone brass weight
       ctx.fillStyle = warning ? "#b57422" : "#7a5320";
@@ -341,6 +340,7 @@ class ClockmakerAtticScene {
         rx: 12 * scale,
         ry: 22 * scale,
         warning,
+        accessOpen,
       });
     }
 
