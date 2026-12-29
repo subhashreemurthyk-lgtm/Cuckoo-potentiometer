@@ -6,6 +6,17 @@
 const LEVELS = [
   {
     id: 1,
+    name: "Attic Beginner",
+    description: "One potentiometer, two stationary motors, wide target, and generous time.",
+    target: 0.5,
+    tolerance: 0.16,
+    duration: 60,
+    fillRate: 0.48,
+    driftSpeed: 0,
+    driftAmp: 0,
+  },
+  {
+    id: 2,
     name: "Dawn Chime",
     description: "Gentle morning tempo. Hold the dial in the gold zone.",
     target: 0.35,
@@ -16,7 +27,7 @@ const LEVELS = [
     driftAmp: 0,
   },
   {
-    id: 2,
+    id: 3,
     name: "Noon Gears",
     description: "A steady pendulum with a slow harmonic drift.",
     target: 0.62,
@@ -27,7 +38,7 @@ const LEVELS = [
     driftAmp: 0.12,
   },
   {
-    id: 3,
+    id: 4,
     name: "Midnight Grand",
     description: "Fast, restless chimework. Keep pace until harmony peaks.",
     target: 0.5,
