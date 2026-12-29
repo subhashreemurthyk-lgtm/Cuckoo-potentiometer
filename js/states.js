@@ -205,10 +205,12 @@ class InstructionsState extends GameState {
         <p class="eyebrow">How to Play</p>
         <h2>Instructions</h2>
         <ul class="instructions-list">
-          <li><strong>Drag the brass knob</strong>, scroll, or press <strong>&larr; / &rarr;</strong> (<strong>A / D</strong>) to turn the potentiometer.</li>
-          <li>Watch the <strong>target band</strong> on the HUD and keep the dial aligned inside it.</li>
-          <li>Stay in harmony to fill the <strong>Harmony</strong> bar to 100% before the timer hits zero.</li>
-          <li>Press <strong>Space</strong> or <strong>Esc</strong> to pause at any time.</li>
+          <li><strong>Wiper Movement:</strong> Drag the brass wiper, click the track, scroll, or press <strong>&larr; / &rarr;</strong> (<strong>A / D</strong>). Hold <strong>Shift</strong> for fine control, or press <strong>Home / End</strong> to jump to 0% / 100%.</li>
+          <li><strong>Voltage Reading:</strong> The two-node divider splits <strong>5.0 V</strong> across <strong>R1</strong> and <strong>R2</strong>. Watch <strong>Vout</strong> above the wiper as it updates in real time.</li>
+          <li><strong>Motor Calibration:</strong> Match both motors to their target voltage. Green (<strong>OK</strong>) spins smoothly, amber (<strong>NEAR</strong>) pulses slowly, and red (<strong>OFF</strong>) stalls.</li>
+          <li><strong>Clean Passes:</strong> Hold both motors inside the green target band for <strong>2.2s</strong> without slipping out to earn a <strong>Clean Pass</strong> bonus.</li>
+          <li><strong>Combo Multiplier:</strong> Each consecutive Clean Pass boosts your combo (up to <strong>x5</strong>), multiplying your score gain.</li>
+          <li><strong>Timer Bonuses:</strong> Every Clean Pass adds <strong>+5s</strong> to the countdown clock, helping you finish higher levels.</li>
         </ul>
         <div class="btn-row">
           <button class="btn primary" data-action="back">Back to Menu</button>
