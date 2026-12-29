@@ -294,6 +294,8 @@ class PlayState extends GameState {
     this.streakTime = 0;
     this.cleanPasses = 0;
     this.wasInZone = false;
+    this.calibrationStep = 0;
+    this.calibrationSteps = null;
   }
 
   enter(prevName, params = {}) {
@@ -315,6 +317,13 @@ class PlayState extends GameState {
       this.streakTime = 0;
       this.cleanPasses = 0;
       this.wasInZone = false;
+      this.calibrationStep = 0;
+      this.calibrationSteps = level.sequentialCalibration
+        ? [
+            { label: "Motor A", target: 0.32, hold: 1.8 },
+            { label: "Motor B", target: 0.72, hold: 1.8 },
+          ]
+        : null;
       game.scene.potValue = 0.5;
     }
 
@@ -346,9 +355,11 @@ class PlayState extends GameState {
     this.elapsed += dt;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
 
-    // Optional harmonic drift on higher levels
-    const drift = level.driftAmp * Math.sin(this.elapsed * level.driftSpeed);
-    this.currentTarget = Math.max(0.12, Math.min(0.88, level.target + drift));
+    // Optional harmonic drift on higher levels, or ordered multi-step target
+    const activeStep = this.calibrationSteps ? this.calibrationSteps[this.calibrationStep] : null;
+    const baseTarget = activeStep ? activeStep.target : level.target;
+    const drift = activeStep ? 0 : level.driftAmp * Math.sin(this.elapsed * level.driftSpeed);
+    this.currentTarget = Math.max(0.12, Math.min(0.88, baseTarget + drift));
     game.scene.targetZone = { target: this.currentTarget, tolerance: level.tolerance };
 
     // Sync motor target voltages with current level target
@@ -373,8 +384,17 @@ class PlayState extends GameState {
       this.streakTime += dt;
       this.wasInZone = true;
 
-      // Stable target calibration & clean-pass detection (2.2s uninterrupted hold)
-      if (this.streakTime >= 2.2) {
+      // Ordered multi-step calibration validation
+      if (activeStep && this.streakTime >= activeStep.hold) {
+        this.streakTime = 0;
+        if (this.calibrationStep + 1 < this.calibrationSteps.length) {
+          this.calibrationStep += 1;
+          game.ui.showToast(`Step ${this.calibrationStep}/${this.calibrationSteps.length} verified! Next: ${this.calibrationSteps[this.calibrationStep].label}`);
+        } else {
+          this.harmony = 1;
+        }
+      } else if (!activeStep && this.streakTime >= 2.2) {
+        // Stable target calibration & clean-pass detection (2.2s uninterrupted hold)
         this.streakTime = 0;
         this.cleanPasses += 1;
         this.combo = Math.min(5, this.combo + 1);
@@ -399,8 +419,12 @@ class PlayState extends GameState {
       }
     }
 
+    const stepLabel = this.calibrationSteps
+      ? ` — Step ${this.calibrationStep + 1}/${this.calibrationSteps.length}: ${this.calibrationSteps[this.calibrationStep].label}`
+      : "";
+
     game.ui.updatePlayHud({
-      levelName: `${level.id}. ${level.name}`,
+      levelName: `${level.id}. ${level.name}${stepLabel}`,
       dial: game.scene.potValue,
       target: this.currentTarget,
       timeLeft: this.timeLeft,
