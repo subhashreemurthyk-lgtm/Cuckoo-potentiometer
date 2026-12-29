@@ -48,6 +48,18 @@ const LEVELS = [
     driftSpeed: 0.85,
     driftAmp: 0.24,
   },
+  {
+    id: 5,
+    name: "Multi-Node Relay",
+    description: "Selectable circuit points (A/B/C/D), tighter target, and a short timer.",
+    target: 0.72,
+    tolerance: 0.06,
+    duration: 28,
+    fillRate: 0.32,
+    driftSpeed: 1.05,
+    driftAmp: 0.22,
+    nodes: [0.0, 1.8, 3.4, 5.0],
+  },
 ];
 
 class GameState {
