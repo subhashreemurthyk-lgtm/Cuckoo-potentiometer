@@ -10,10 +10,26 @@ class UIController {
     this.harmonyFill = document.getElementById("harmonyFill");
     this.harmonyPct = document.getElementById("harmonyPct");
     this.levelBadge = document.getElementById("levelBadge");
+    this.timerBox = document.getElementById("timerBox");
     this.timerValue = document.getElementById("timerValue");
+    this.scoreValue = document.getElementById("scoreValue");
+    this.comboValue = document.getElementById("comboValue");
     this.targetValue = document.getElementById("targetValue");
     this.dialValue = document.getElementById("dialValue");
     this.dialReadout = this.dialValue.closest(".dial-readout");
+    this.motorABadge = document.getElementById("motorABadge");
+    this.motorBBadge = document.getElementById("motorBBadge");
+    this.rewardToast = document.getElementById("rewardToast");
+    this.toastTimer = null;
+  }
+
+  showToast(message, durationMs = 1800) {
+    this.rewardToast.textContent = message;
+    this.rewardToast.classList.remove("hidden");
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.rewardToast.classList.add("hidden");
+    }, durationMs);
   }
 
   setOverlay(html, handlers = {}) {
@@ -38,16 +54,29 @@ class UIController {
     }
   }
 
-  updatePlayHud({ levelName, dial, target, timeLeft, harmony, inZone }) {
+  updatePlayHud({ levelName, dial, target, timeLeft, harmony, inZone, score = 0, combo = 1, motorAStatus = "incorrect", motorBStatus = "incorrect" }) {
     this.levelBadge.textContent = levelName;
     this.timerValue.textContent = `${Math.ceil(timeLeft)}s`;
+    this.timerBox.classList.toggle("urgent", timeLeft <= 10);
+    this.scoreValue.textContent = `${Math.floor(score)}`;
+    this.comboValue.textContent = `x${combo}`;
     this.targetValue.textContent = `${Math.round(target * 100)}%`;
     this.dialValue.textContent = `${Math.round(dial * 100)}%`;
     this.dialReadout.classList.toggle("in-zone", Boolean(inZone));
 
+    this._setMotorBadge(this.motorABadge, "A", motorAStatus);
+    this._setMotorBadge(this.motorBBadge, "B", motorBStatus);
+
     const pct = Math.round(harmony * 100);
     this.harmonyFill.style.width = `${pct}%`;
     this.harmonyPct.textContent = `${pct}%`;
+  }
+
+  _setMotorBadge(el, label, status) {
+    el.classList.remove("correct", "near", "incorrect");
+    el.classList.add(status);
+    const short = status === "correct" ? "OK" : status === "near" ? "NEAR" : "OFF";
+    el.textContent = `${label}: ${short}`;
   }
 }
 

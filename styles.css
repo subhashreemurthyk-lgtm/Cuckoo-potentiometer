@@ -125,8 +125,63 @@ body {
 }
 
 .dial-readout.in-zone {
-  border-color: #f6d482;
-  box-shadow: 0 0 12px rgba(246, 201, 107, 0.35);
+  border-color: #6ee08d;
+  box-shadow: 0 0 12px rgba(110, 224, 141, 0.35);
+}
+
+.dial-readout.urgent {
+  border-color: #e86a5d;
+  box-shadow: 0 0 12px rgba(232, 106, 93, 0.45);
+}
+
+.dial-readout.urgent #timerValue {
+  color: #ff8e80;
+}
+
+.motor-pill {
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(34, 22, 14, 0.85);
+  border: 1px solid rgba(212, 166, 84, 0.4);
+  color: #d7bf98;
+  backdrop-filter: blur(4px);
+}
+
+.motor-pill.correct {
+  border-color: #6ee08d;
+  color: #6ee08d;
+}
+
+.motor-pill.near {
+  border-color: #f6c453;
+  color: #f6c453;
+}
+
+.motor-pill.incorrect {
+  border-color: #e86a5d;
+  color: #e86a5d;
+}
+
+.reward-toast {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 44, 30, 0.92);
+  border: 1px solid #6ee08d;
+  color: #b8f5c7;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  z-index: 15;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .harmony-wrap {

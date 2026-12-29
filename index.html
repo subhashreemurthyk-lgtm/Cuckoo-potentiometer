@@ -16,20 +16,32 @@
     </div>
 
     <div id="playHud" class="hud top-right hidden">
-      <div class="dial-readout">
+      <div class="dial-readout" id="timerBox">
         <span class="label">Timer</span>
         <span id="timerValue">45s</span>
+      </div>
+      <div class="dial-readout">
+        <span class="label">Score</span>
+        <span id="scoreValue">0</span>
+      </div>
+      <div class="dial-readout">
+        <span class="label">Combo</span>
+        <span id="comboValue">x1</span>
       </div>
       <div class="dial-readout">
         <span class="label">Target</span>
         <span id="targetValue">35%</span>
       </div>
-      <div class="dial-readout" title="Drag the brass potentiometer knob or scroll to tune">
+      <div class="dial-readout" title="Drag the brass potentiometer wiper or use arrow keys to tune">
         <span class="label">Dial</span>
         <span id="dialValue">50%</span>
       </div>
+      <div class="motor-pill" id="motorABadge">A: --</div>
+      <div class="motor-pill" id="motorBBadge">B: --</div>
       <button id="pauseBtn" type="button" title="Pause or resume (Space)">Pause</button>
     </div>
+
+    <div id="rewardToast" class="reward-toast hidden" aria-live="polite"></div>
 
     <div id="harmonyBarWrap" class="hud harmony-wrap hidden">
       <span class="label">Harmony</span>

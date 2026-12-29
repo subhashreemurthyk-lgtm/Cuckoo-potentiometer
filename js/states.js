@@ -227,6 +227,11 @@ class PlayState extends GameState {
     this.harmony = 0;
     this.timeLeft = 45;
     this.currentTarget = 0.5;
+    this.score = 0;
+    this.combo = 1;
+    this.streakTime = 0;
+    this.cleanPasses = 0;
+    this.wasInZone = false;
   }
 
   enter(prevName, params = {}) {
@@ -241,6 +246,11 @@ class PlayState extends GameState {
       this.harmony = 0;
       this.timeLeft = level.duration;
       this.currentTarget = level.target;
+      this.score = 0;
+      this.combo = 1;
+      this.streakTime = 0;
+      this.cleanPasses = 0;
+      this.wasInZone = false;
       game.scene.potValue = 0.5;
     }
 
@@ -253,6 +263,10 @@ class PlayState extends GameState {
       timeLeft: this.timeLeft,
       harmony: this.harmony,
       inZone: false,
+      score: this.score,
+      combo: this.combo,
+      motorAStatus: game.scene.motorA.status,
+      motorBStatus: game.scene.motorB.status,
     });
   }
 
@@ -290,8 +304,28 @@ class PlayState extends GameState {
 
     if (inZone) {
       this.harmony = Math.min(1, this.harmony + level.fillRate * dt);
+      this.score += 45 * this.combo * dt;
+      this.streakTime += dt;
+      this.wasInZone = true;
+
+      // Clean-pass reward & time extension every 2.2s of unbroken sync
+      if (this.streakTime >= 2.2) {
+        this.streakTime = 0;
+        this.cleanPasses += 1;
+        this.combo = Math.min(5, this.combo + 1);
+        const bonus = 150 * this.combo;
+        const timeExt = 5;
+        this.score += bonus;
+        this.timeLeft += timeExt;
+        game.ui.showToast(`Clean Pass! +${bonus} pts & +${timeExt}s`);
+      }
     } else {
       this.harmony = Math.max(0, this.harmony - 0.1 * dt);
+      if (this.wasInZone) {
+        this.streakTime = 0;
+        this.combo = Math.max(1, this.combo - 1);
+        this.wasInZone = false;
+      }
     }
 
     game.ui.updatePlayHud({
@@ -301,18 +335,28 @@ class PlayState extends GameState {
       timeLeft: this.timeLeft,
       harmony: this.harmony,
       inZone,
+      score: this.score,
+      combo: this.combo,
+      motorAStatus: game.scene.motorA.status,
+      motorBStatus: game.scene.motorB.status,
     });
 
     if (this.harmony >= 1) {
+      const timeBonus = Math.ceil(this.timeLeft) * 10;
+      this.score += timeBonus;
       game.unlockedLevel = Math.min(LEVELS.length - 1, Math.max(game.unlockedLevel, game.currentLevelIndex + 1));
       this.machine.transition("win", {
         levelIndex: game.currentLevelIndex,
         timeLeft: this.timeLeft,
+        score: Math.floor(this.score),
+        combo: this.combo,
+        cleanPasses: this.cleanPasses,
       });
     } else if (this.timeLeft <= 0) {
       this.machine.transition("lose", {
         levelIndex: game.currentLevelIndex,
         harmony: this.harmony,
+        score: Math.floor(this.score),
       });
     }
   }
@@ -375,7 +419,7 @@ class WinState extends GameState {
       <div class="panel">
         <p class="eyebrow">Harmony Restored</p>
         <h2>Level Complete!</h2>
-        <p class="copy">${level.name} chimed in sync with <strong>${timeBonus}s</strong> to spare.</p>
+        <p class="copy">${level.name} chimed in sync with <strong>${timeBonus}s</strong> to spare.<br/>Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
         <div class="btn-group">
           ${hasNext ? `<button class="btn primary" data-action="next">Next Level</button>` : ""}
           <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Play Again</button>
@@ -414,7 +458,7 @@ class LoseState extends GameState {
       <div class="panel">
         <p class="eyebrow">Out of Time</p>
         <h2>Clock Out of Sync</h2>
-        <p class="copy">${level.name} reached <strong>${pct}%</strong> harmony before the final chime.</p>
+        <p class="copy">${level.name} reached <strong>${pct}%</strong> harmony before the final chime.<br/>Final Score: <strong>${params.score || 0}</strong></p>
         <div class="btn-group">
           <button class="btn primary" data-action="retry">Try Again</button>
           <button class="btn" data-action="levels">Level Select</button>
