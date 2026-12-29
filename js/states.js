@@ -515,13 +515,15 @@ class WinState extends GameState {
     const level = LEVELS[idx];
     const hasNext = idx + 1 < LEVELS.length;
     const timeBonus = Math.ceil(params.timeLeft || 0);
+    const acc = params.accuracy || 0;
+    const grade = acc >= 90 && (params.combo || 1) >= 2 ? "S" : acc >= 75 ? "A" : acc >= 55 ? "B" : "C";
 
     game.ui.showPlayHud(false);
     game.ui.setOverlay(`
       <div class="panel">
-        <p class="eyebrow">Harmony Restored</p>
+        <p class="eyebrow">Harmony Restored &middot; Grade ${grade}</p>
         <h2>Level Complete!</h2>
-        <p class="copy">${level.name} chimed in sync in <strong>${Math.round(params.elapsed || 0)}s</strong> (${timeBonus}s left).<br/>Accuracy: <strong>${params.accuracy || 0}%</strong> &middot; Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
+        <p class="copy">${level.name} chimed in sync in <strong>${Math.round(params.elapsed || 0)}s</strong> (${timeBonus}s left).<br/>Grade: <strong>${grade}</strong> &middot; Accuracy: <strong>${acc}%</strong> &middot; Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
         <div class="btn-group">
           ${hasNext ? `<button class="btn primary" data-action="next">Next Level</button>` : ""}
           <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Play Again</button>
