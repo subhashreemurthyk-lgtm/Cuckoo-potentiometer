@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Cuckoo Potentiometer — Clockmaker's Attic</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="sceneCanvas" aria-label="Clockmaker's attic interactive scene"></canvas>
+
+    <div class="hud top-left">
+      <h1>Cuckoo Potentiometer</h1>
+      <p class="subtitle">Clockmaker's Attic</p>
+    </div>
+
+    <div class="hud top-right">
+      <button id="pauseBtn" type="button" title="Pause or resume (Space)">Pause</button>
+      <div class="dial-readout" title="Drag the brass potentiometer knob or scroll to tune">
+        <span class="label">Dial</span>
+        <span id="dialValue">50%</span>
+      </div>
+    </div>
+
+    <div class="hud bottom-center">
+      <span>Drag the brass potentiometer knob (or press <strong>← / →</strong>) to adjust clock speed</span>
+    </div>
+  </div>
+
+  <script src="js/input.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
