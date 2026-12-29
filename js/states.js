@@ -60,6 +60,23 @@ const LEVELS = [
     driftAmp: 0.22,
     nodes: [0.0, 1.8, 3.4, 5.0],
   },
+  {
+    id: 6,
+    name: "Grand Belfry",
+    description: "Larger attic with moving cuckoo weights, blocked routes, and hazard warnings.",
+    target: 0.56,
+    tolerance: 0.065,
+    duration: 36,
+    fillRate: 0.28,
+    driftSpeed: 1.2,
+    driftAmp: 0.28,
+    nodes: [0.0, 1.5, 3.2, 5.0],
+    hazards: {
+      movingWeights: true,
+      blockedRoutes: ["B-C"],
+      warning: "⚠ Watch moving cuckoo weights! Route B–C is blocked.",
+    },
+  },
 ];
 
 class GameState {
