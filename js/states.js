@@ -524,22 +524,29 @@ class WinState extends GameState {
     const acc = params.accuracy || 0;
     const grade = acc >= 90 && (params.combo || 1) >= 2 ? "S" : acc >= 75 ? "A" : acc >= 55 ? "B" : "C";
 
+    const eyebrow = hasNext ? `Harmony Restored &middot; Grade ${grade}` : `Final Victory &middot; Grade ${grade}`;
+    const heading = hasNext ? "Level Complete!" : "Master Clockmaker!";
+
     game.ui.showPlayHud(false);
     game.ui.setOverlay(`
       <div class="panel">
-        <p class="eyebrow">Harmony Restored &middot; Grade ${grade}</p>
-        <h2>Level Complete!</h2>
-        <p class="copy">${level.name} chimed in sync in <strong>${Math.round(params.elapsed || 0)}s</strong> (${timeBonus}s left).<br/>Grade: <strong>${grade}</strong> &middot; Accuracy: <strong>${acc}%</strong> &middot; Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
+        <p class="eyebrow">${eyebrow}</p>
+        <h2>${heading}</h2>
+        <p class="copy">${level.name} chimed in sync in <strong>${Math.round(params.elapsed || 0)}s</strong> (${timeBonus}s time bonus).<br/>Grade: <strong>${grade}</strong> &middot; Accuracy: <strong>${acc}%</strong> &middot; Score: <strong>${params.score || 0}</strong> &middot; Best Combo: <strong>x${params.combo || 1}</strong> &middot; Clean Passes: <strong>${params.cleanPasses || 0}</strong></p>
         <div class="btn-group">
           ${hasNext ? `<button class="btn primary" data-action="next">Next Level</button>` : ""}
-          <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Play Again</button>
+          <button class="btn ${hasNext ? "" : "primary"}" data-action="replay">Replay Level</button>
+          <button class="btn" data-action="restart">Restart Game</button>
           <button class="btn" data-action="levels">Level Select</button>
+          <button class="btn" data-action="menu">Main Menu</button>
         </div>
       </div>
     `, {
       next: () => this.machine.transition("play", { levelIndex: idx + 1 }),
       replay: () => this.machine.transition("play", { levelIndex: idx }),
+      restart: () => this.machine.transition("play", { levelIndex: 0 }),
       levels: () => this.machine.transition("levelSelect"),
+      menu: () => this.machine.transition("menu"),
     });
   }
 
