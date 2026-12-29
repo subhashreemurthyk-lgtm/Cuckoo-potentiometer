@@ -299,23 +299,49 @@ class ClockmakerAtticScene {
     const { clockX: cx, clockY: cy, clockW: cw, clockH: ch, scale } = this.layout;
     ctx.save();
 
-    // Chains & weights
-    const weightOffset = Math.sin(this.clockTime * 0.35) * 14 * scale;
+    // Chains & weights with predictable movement cycles and bounded collision areas
+    this.weightColliders = [];
     ctx.strokeStyle = "#8a6d3f";
     ctx.lineWidth = 2.5 * scale;
     for (const side of [-1, 1]) {
+      const phase = side === 1 ? 0 : Math.PI; // Alternating so weights never pinch together
+      const cycle = Math.sin(this.clockTime * 0.45 + phase);
+      const weightOffset = cycle * 16 * scale;
       const wx = cx + side * cw * 0.24;
-      const wy = cy + ch * 0.5 + 88 * scale + (side === 1 ? weightOffset : -weightOffset);
+      const wy = Math.min(this.layout.benchY - 46 * scale, cy + ch * 0.5 + 78 * scale + weightOffset);
+      const warning = Math.abs(cycle) > 0.72;
+
       ctx.beginPath();
       ctx.moveTo(wx, cy + ch * 0.42);
       ctx.lineTo(wx, wy);
       ctx.stroke();
 
+      // Warning halo at cycle extremes
+      if (warning) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(246, 196, 83, 0.75)";
+        ctx.lineWidth = 2 * scale;
+        ctx.setLineDash([4 * scale, 4 * scale]);
+        ctx.beginPath();
+        ctx.ellipse(wx, wy + 16 * scale, 16 * scale, 26 * scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Pine-cone brass weight
-      ctx.fillStyle = "#7a5320";
+      ctx.fillStyle = warning ? "#b57422" : "#7a5320";
       ctx.beginPath();
       ctx.ellipse(wx, wy + 16 * scale, 10 * scale, 20 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      this.weightColliders.push({
+        id: side === -1 ? "left" : "right",
+        x: wx,
+        y: wy + 16 * scale,
+        rx: 12 * scale,
+        ry: 22 * scale,
+        warning,
+      });
     }
 
     // Pendulum behind clock body
