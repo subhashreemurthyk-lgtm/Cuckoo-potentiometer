@@ -77,6 +77,24 @@ const LEVELS = [
       warning: "⚠ Watch moving cuckoo weights! Route B–C is blocked.",
     },
   },
+  {
+    id: 7,
+    name: "Master Escapement",
+    description: "Precision level: sequential motor calibration, narrow voltage range, and independent weights.",
+    target: 0.64,
+    tolerance: 0.05,
+    duration: 34,
+    fillRate: 0.26,
+    driftSpeed: 0.9,
+    driftAmp: 0.2,
+    nodes: [0.0, 1.25, 2.5, 3.75, 5.0],
+    sequentialCalibration: true,
+    hazards: {
+      movingWeights: true,
+      independentWeights: true,
+      warning: "⚠ Independent weight cycles! Calibrate Motor A then Motor B within ±5%.",
+    },
+  },
 ];
 
 class GameState {
