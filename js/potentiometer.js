@@ -14,6 +14,13 @@ class TwoNodePotentiometer {
     this.totalResistance = options.totalResistance ?? 10000; // 10 kΩ
     this.t = options.initialPosition ?? 0.5; // Wiper position in [0, 1]
 
+    // Optional multi-node routing table (e.g. [0.0, 1.8, 3.4, 5.0])
+    this.nodes = options.nodes ?? [this.vA, this.vB];
+    this.nodeALabel = "A";
+    this.nodeBLabel = this.nodes.length > 2 ? String.fromCharCode(64 + this.nodes.length) : "B";
+    this.selectedLowIndex = 0;
+    this.selectedHighIndex = this.nodes.length - 1;
+
     // Layout geometry (updated on resize)
     this.x = 0;
     this.y = 0;
@@ -30,6 +37,25 @@ class TwoNodePotentiometer {
     this.y = centerY;
     this.trackWidth = trackWidth;
     this.scale = scale;
+  }
+
+  setNodes(nodes) {
+    if (!Array.isArray(nodes) || nodes.length < 2) return;
+    this.nodes = nodes.slice();
+    this.selectNodePair(0, this.nodes.length - 1);
+  }
+
+  selectNodePair(lowIdx, highIdx) {
+    const max = this.nodes.length - 1;
+    const lo = Math.max(0, Math.min(max, lowIdx));
+    const hi = Math.max(0, Math.min(max, highIdx));
+    if (lo === hi) return;
+    this.selectedLowIndex = lo;
+    this.selectedHighIndex = hi;
+    this.vA = this.nodes[lo];
+    this.vB = this.nodes[hi];
+    this.nodeALabel = String.fromCharCode(65 + lo);
+    this.nodeBLabel = String.fromCharCode(65 + hi);
   }
 
   get r1() {
@@ -177,9 +203,9 @@ class TwoNodePotentiometer {
       ctx.stroke();
     }
 
-    // Two terminal nodes: Node A (left) and Node B (right)
-    this._drawNode(ctx, bounds.left - 24 * s, this.y, "A", `${this.vA.toFixed(1)}V`, s);
-    this._drawNode(ctx, bounds.right + 24 * s, this.y, "B", `${this.vB.toFixed(1)}V`, s);
+    // Two active routed terminal nodes with dynamic labels
+    this._drawNode(ctx, bounds.left - 24 * s, this.y, this.nodeALabel, `${this.vA.toFixed(1)}V`, s);
+    this._drawNode(ctx, bounds.right + 24 * s, this.y, this.nodeBLabel, `${this.vB.toFixed(1)}V`, s);
 
     // Movable brass wiper handle
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
