@@ -325,6 +325,12 @@ class PlayState extends GameState {
           ]
         : null;
       game.scene.potValue = 0.5;
+      game.scene.independentWeights = Boolean(level.hazards && level.hazards.independentWeights);
+      if (Array.isArray(level.nodes) && level.nodes.length >= 2) {
+        game.scene.pot.setNodes(level.nodes);
+      } else {
+        game.scene.pot.setNodes([0.0, 5.0]);
+      }
     }
 
     game.ui.clearOverlay();

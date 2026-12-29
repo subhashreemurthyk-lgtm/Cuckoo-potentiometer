@@ -304,8 +304,9 @@ class ClockmakerAtticScene {
     ctx.strokeStyle = "#8a6d3f";
     ctx.lineWidth = 2.5 * scale;
     for (const side of [-1, 1]) {
-      const phase = side === 1 ? 0 : Math.PI; // Alternating so weights never pinch together
-      const cycle = Math.sin(this.clockTime * 0.38 + phase);
+      const phase = side === 1 ? 0 : Math.PI;
+      const rate = this.independentWeights ? (side === 1 ? 0.49 : 0.34) : 0.38;
+      const cycle = Math.sin(this.clockTime * rate + phase);
       const weightOffset = cycle * 15 * scale;
       const wx = cx + side * cw * 0.24;
       const wy = Math.min(this.layout.benchY - 46 * scale, cy + ch * 0.5 + 78 * scale + weightOffset);
