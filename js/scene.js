@@ -305,11 +305,11 @@ class ClockmakerAtticScene {
     ctx.lineWidth = 2.5 * scale;
     for (const side of [-1, 1]) {
       const phase = side === 1 ? 0 : Math.PI; // Alternating so weights never pinch together
-      const cycle = Math.sin(this.clockTime * 0.45 + phase);
-      const weightOffset = cycle * 16 * scale;
+      const cycle = Math.sin(this.clockTime * 0.38 + phase);
+      const weightOffset = cycle * 15 * scale;
       const wx = cx + side * cw * 0.24;
       const wy = Math.min(this.layout.benchY - 46 * scale, cy + ch * 0.5 + 78 * scale + weightOffset);
-      const warning = Math.abs(cycle) > 0.72;
+      const warning = Math.abs(cycle) > 0.78;
       const accessOpen = !warning;
 
       ctx.beginPath();
