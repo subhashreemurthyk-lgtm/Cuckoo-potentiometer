@@ -11,6 +11,10 @@ class ClockmakerAtticScene {
     this.pot = new TwoNodePotentiometer({ vA: 0, vB: 5, totalResistance: 10000, initialPosition: 0.5 });
     this.targetZone = null;
 
+    // Two clockwork motors driven by the potentiometer's divided voltages
+    this.motorA = new Motor({ name: "Motor A (Vout)", targetVoltage: 2.5, tolerance: 0.4, nearTolerance: 0.9 });
+    this.motorB = new Motor({ name: "Motor B (Vb-Vout)", targetVoltage: 2.5, tolerance: 0.4, nearTolerance: 0.9 });
+
     // Animation state
     this.clockTime = 0;
     this.pendulumAngle = 0;
@@ -81,6 +85,12 @@ class ClockmakerAtticScene {
 
   update(dt, input, isPaused) {
     this.pot.update(dt, input);
+
+    // Update both motors from the accurate voltage division
+    const vOut = this.pot.vOut;
+    const vComp = this.pot.vB - vOut;
+    this.motorA.update(dt, vOut);
+    this.motorB.update(dt, vComp);
 
     // Ambient dust drift even when slightly slowed
     this.ambientTime += dt;
@@ -451,7 +461,16 @@ class ClockmakerAtticScene {
   }
 
   _drawPotentiometer(ctx) {
+    const { scale } = this.layout;
     this.pot.render(ctx, this.targetZone);
+
+    // Draw the two motors flanking the potentiometer on the workbench
+    const offsetX = Math.min(this.pot.trackWidth * 0.5 + 128 * scale, this.width * 0.36);
+    const motorY = this.height * 0.845;
+    if (this.width >= 560) {
+      this.motorA.render(ctx, this.pot.x - offsetX, motorY, scale * 0.92);
+      this.motorB.render(ctx, this.pot.x + offsetX, motorY, scale * 0.92);
+    }
   }
 
   _drawSunbeamAndDust(ctx, w, h) {

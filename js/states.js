@@ -273,6 +273,16 @@ class PlayState extends GameState {
     this.currentTarget = Math.max(0.12, Math.min(0.88, level.target + drift));
     game.scene.targetZone = { target: this.currentTarget, tolerance: level.tolerance };
 
+    // Sync motor target voltages with current level target
+    const targetV = this.currentTarget * game.scene.pot.vB;
+    const tolV = level.tolerance * game.scene.pot.vB;
+    game.scene.motorA.targetVoltage = targetV;
+    game.scene.motorA.tolerance = tolV;
+    game.scene.motorA.nearTolerance = tolV * 2.2;
+    game.scene.motorB.targetVoltage = game.scene.pot.vB - targetV;
+    game.scene.motorB.tolerance = tolV;
+    game.scene.motorB.nearTolerance = tolV * 2.2;
+
     game.scene.update(dt, input, false);
 
     const diff = Math.abs(game.scene.potValue - this.currentTarget);
